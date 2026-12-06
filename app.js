@@ -1,4 +1,3 @@
-// Get HTML elements
 const searchForm = document.getElementById("search-form");
 const searchInput = document.getElementById("search-input");
 const statusBox = document.getElementById("status-box");
@@ -20,19 +19,24 @@ const watchlistCount = document.getElementById("watchlist-count");
 const canvas = document.getElementById("runtime-canvas");
 const canvasSummary = document.getElementById("canvas-summary");
 
-// Track app state
+const API_BASE = "https://api.tvmaze.com"
+
 let selectedShow = null;
 let allEpisodes = [];
 let activeShowId = null;
 let savedSeasons = JSON.parse(localStorage.getItem("bingeWatchlist")) || [];
 
-// Fallback image when a show has no poster
-const FALLBACK_POSTER = "https://placeholder.com";
+const FALLBACK_POSTER =
+  "data:image/svg+xml;charset=UTF-8," +
+  encodeURIComponent(
+    '<svg xmlns="http://w3.org" width="210" height="295" viewBox="0 0 210 295">' +
+    '<rect width="100%" height="100%" fill="#dee2e6"/>' +
+    '<text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#495057" font-family="Arial" font-size="16">No Image</text>' +
+    '</svg>'
+  );
 
-// Display initial saved count when page opens
 updateSavedCount();
 
-// Listen for search form submit
 searchForm.addEventListener("submit", function (event) {
   event.preventDefault();
   const query = searchInput.value.trim();
@@ -41,13 +45,12 @@ searchForm.addEventListener("submit", function (event) {
   }
 });
 
-// 1. First API Request: Search shows by title
 async function searchShows(query) {
   showLoading("Searching for shows...");
   resultsGrid.innerHTML = "";
 
   try {
-    const url = `https://tvmaze.com{encodeURIComponent(query)}`;
+    const url = API_BASE + "/search/shows?q=" + encodeURIComponent(query);
     const response = await fetch(url);
 
     if (!response.ok) {
@@ -70,7 +73,6 @@ async function searchShows(query) {
   }
 }
 
-// Render matching show cards
 function displayResults(results) {
   resultsGrid.innerHTML = "";
 
@@ -78,7 +80,7 @@ function displayResults(results) {
     const show = item.show;
     const year = show.premiered ? show.premiered.substring(0, 4) : "Unknown Year";
     const language = show.language || "Unknown Language";
-    const genres = show.genres.length > 0 ? show.genres.join(", ") : "No genre listed";
+    const genres = show.genres && show.genres.length > 0 ? show.genres.join(", ") : "No genre listed";
     const poster = show.image ? show.image.medium : FALLBACK_POSTER;
 
     const col = document.createElement("div");
@@ -95,7 +97,6 @@ function displayResults(results) {
       </div>
     `;
 
-    // Support both mouse clicks and Enter key
     const card = col.querySelector(".show-card");
     card.addEventListener("click", function () {
       loadEpisodes(show);
@@ -110,14 +111,13 @@ function displayResults(results) {
   });
 }
 
-// 2. Second API Request: Fetch episodes using the selected show's ID
 async function loadEpisodes(show) {
   selectedShow = show;
   activeShowId = show.id;
   showLoading(`Loading episodes for ${show.name}...`);
 
   try {
-    const url = `https://tvmaze.com{show.id}/episodes`;
+    const url = API_BASE + "/shows/" + show.id + "/episodes";
     const response = await fetch(url);
 
     if (!response.ok) {
@@ -126,7 +126,6 @@ async function loadEpisodes(show) {
 
     const episodes = await response.json();
 
-    // Prevent slow responses from overwriting a newer show click
     if (activeShowId !== show.id) return;
 
     clearStatus();
@@ -139,7 +138,6 @@ async function loadEpisodes(show) {
   }
 }
 
-// Display selected show details and populate season dropdown
 function showDetails(show, episodes) {
   detailsPanel.classList.remove("d-none");
   showTitle.textContent = show.name;
@@ -149,7 +147,6 @@ function showDetails(show, episodes) {
   const year = show.premiered ? show.premiered.substring(0, 4) : "Unknown";
   showMeta.textContent = `Premiered: ${year} | Status: ${show.status || "Unknown"}`;
 
-  // Safely extract plain text from HTML summary
   const temp = document.createElement("div");
   temp.innerHTML = show.summary || "No description available.";
   showSummary.textContent = temp.textContent;
@@ -162,7 +159,6 @@ function showDetails(show, episodes) {
     return;
   }
 
-  // Get unique season numbers
   const seasons = [];
   episodes.forEach(function (ep) {
     if (!seasons.includes(ep.season)) {
@@ -178,23 +174,19 @@ function showDetails(show, episodes) {
     seasonSelect.appendChild(option);
   });
 
-  // Load Season 1 stats by default
   updateSeasonStats(seasons[0]);
   detailsPanel.scrollIntoView({ behavior: "smooth" });
 }
 
-// Update stats when user changes the season dropdown
 seasonSelect.addEventListener("change", function () {
   updateSeasonStats(Number(seasonSelect.value));
 });
 
-// 3. Calculate total runtime and update watchlist + canvas
 function updateSeasonStats(seasonNum) {
   const seasonEpisodes = allEpisodes.filter(function (ep) {
     return ep.season === seasonNum;
   });
 
-  // Default to 30 mins if an episode has missing runtime
   let totalMinutes = 0;
   seasonEpisodes.forEach(function (ep) {
     totalMinutes += ep.runtime ? ep.runtime : 30;
@@ -206,7 +198,6 @@ function updateSeasonStats(seasonNum) {
   epCount.textContent = seasonEpisodes.length;
   watchTime.textContent = `${hours} hrs ${mins} mins`;
 
-  // Check if season is saved in localStorage
   const itemKey = `${selectedShow.id}-S${seasonNum}`;
   const isSaved = savedSeasons.includes(itemKey);
 
@@ -222,11 +213,9 @@ function updateSeasonStats(seasonNum) {
     toggleSaveSeason(itemKey, seasonNum);
   };
 
-  // Redraw Canvas chart
   drawChart(allEpisodes, seasonNum);
 }
 
-// Save or remove season in localStorage
 function toggleSaveSeason(itemKey, seasonNum) {
   if (savedSeasons.includes(itemKey)) {
     savedSeasons = savedSeasons.filter((id) => id !== itemKey);
@@ -242,7 +231,6 @@ function updateSavedCount() {
   watchlistCount.textContent = "Saved seasons in watchlist: " + savedSeasons.length;
 }
 
-// 4. Draw bar chart on HTML5 Canvas + text equivalent
 function drawChart(episodes, selectedSeason) {
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -252,7 +240,6 @@ function drawChart(episodes, selectedSeason) {
     return;
   }
 
-  // Sum minutes per season
   const totals = {};
   episodes.forEach(function (ep) {
     if (!totals[ep.season]) {
@@ -271,7 +258,6 @@ function drawChart(episodes, selectedSeason) {
     const x = 35 + index * (barWidth + 15);
     const y = 170 - barHeight;
 
-    // Highlight selected season in blue, others in gray
     ctx.fillStyle = sNum === selectedSeason ? "#0d6efd" : "#adb5bd";
     ctx.fillRect(x, y, barWidth, barHeight);
 
@@ -286,7 +272,6 @@ function drawChart(episodes, selectedSeason) {
   canvasSummary.textContent = `Bar chart comparing ${seasons.length} season(s). Season ${selectedSeason} is highlighted with ${currentMins} total minutes.`;
 }
 
-// Helper functions for loading and error feedback
 function showLoading(text) {
   statusBox.innerHTML = `<div class="alert alert-info">${text}</div>`;
 }
@@ -304,4 +289,3 @@ function showError(text, retryFn) {
 function clearStatus() {
   statusBox.innerHTML = "";
 }
-
