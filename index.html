@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekend Binge Planner</title>
+  <link href="https://jsdelivr.net" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-light">
+
+  <header class="bg-primary text-white py-3 mb-4">
+    <div class="container">
+      <h1 class="h3 mb-0">Weekend Binge Planner</h1>
+      <p class="mb-0 small">Find out how long it takes to finish a TV season before you start watching.</p>
+    </div>
+  </header>
+
+  <main class="container mb-5">
+    <!-- Search Section -->
+    <section class="card p-3 mb-4">
+      <form id="search-form" class="row g-2">
+        <div class="col-12 col-md-9">
+          <label for="search-input" class="form-label fw-bold">Search for a TV Show:</label>
+          <input 
+            type="text" 
+            id="search-input" 
+            class="form-control" 
+            placeholder="Enter a show title (e.g. Stranger Things, Naruto)..." 
+            required 
+          />
+        </div>
+        <div class="col-12 col-md-3 d-flex align-items-end">
+          <button type="submit" class="btn btn-primary w-100">Search</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Loading, Empty & Error Messages -->
+    <div id="status-box" role="status" aria-live="polite" class="mb-3"></div>
+
+    <!-- Search Results Grid -->
+    <section class="mb-4">
+      <h2 class="h5 mb-3">Search Results</h2>
+      <div id="results-grid" class="row g-3">
+        <p class="text-muted">Search for a show above to see matching results.</p>
+      </div>
+    </section>
+
+    <!-- Selected Show Details & Custom Feature -->
+    <section id="details-panel" class="card p-4 d-none">
+      <div class="row g-4">
+        <div class="col-12 col-md-4 text-center">
+          <img id="show-poster" src="" alt="Show poster" class="img-fluid rounded mb-3" />
+          <button id="watchlist-btn" type="button" class="btn btn-outline-success w-100">
+            Save Season to Watchlist
+          </button>
+          <p id="watchlist-count" class="small text-muted mt-2">Saved seasons: 0</p>
+        </div>
+
+        <div class="col-12 col-md-8">
+          <h2 id="show-title" class="h4">Show Title</h2>
+          <p id="show-meta" class="text-muted small"></p>
+          <p id="show-summary"></p>
+
+          <!-- Chosen Feature: Season Runtime Calculator -->
+          <div class="p-3 bg-light border rounded mb-4">
+            <label for="season-select" class="form-label fw-bold">Select a Season:</label>
+            <select id="season-select" class="form-select mb-3"></select>
+
+            <p class="mb-1"><strong>Episodes in Season:</strong> <span id="ep-count">0</span></p>
+            <p class="mb-0"><strong>Total Watch Time:</strong> <span id="watch-time">0 hrs 0 mins</span></p>
+          </div>
+
+          <!-- Canvas Graphic + Text Equivalent -->
+          <div>
+            <h3 class="h6">Season Runtime Comparison (Minutes)</h3>
+            <canvas id="runtime-canvas" width="500" height="200" aria-label="Bar chart showing minutes per season"></canvas>
+            <p id="canvas-summary" class="small text-muted mt-2"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="text-center py-3 border-top bg-white text-muted small">
+    TV show data provided by <a href="https://tvmaze.com" target="_blank" rel="noopener noreferrer">TVmaze API</a>.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
+

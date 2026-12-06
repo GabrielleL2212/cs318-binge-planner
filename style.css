@@ -1,0 +1,33 @@
+/* Make show cards look clickable and highlight on keyboard Tab */
+.show-card {
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.show-card:hover,
+.show-card:focus {
+  transform: translateY(-3px);
+  outline: 3px solid #0d6efd;
+}
+
+/* Uniform poster sizing */
+.card-poster {
+  height: 240px;
+  object-fit: cover;
+  background-color: #e9ecef;
+}
+
+#show-poster {
+  max-height: 320px;
+  background-color: #e9ecef;
+}
+
+/* Make Canvas responsive on phone screens */
+#runtime-canvas {
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  border: 1px solid #ccc;
+  background-color: #ffffff;
+}
+
