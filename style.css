@@ -1,50 +1,36 @@
-body {
-  background-color: #f4f6f9;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
-
-.app-header {
-  background: linear-gradient(135deg, #1e293b 0%, #3b5bdb 100%);
-}
-
+/* Make show cards look clickable and highlight on keyboard Tab */
 .show-card {
   cursor: pointer;
-  border: none;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.15s;
 }
 
 .show-card:hover,
 .show-card:focus {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(59, 91, 219, 0.18);
-  outline: 3px solid #3b5bdb;
+  transform: translateY(-3px);
+  outline: 3px solid #0d6efd;
 }
 
+/* Uniform poster sizing */
 .card-poster {
-  height: 270px;
+  height: 240px;
   object-fit: cover;
-  background-color: #e2e8f0;
+  background-color: #e9ecef;
 }
 
 #show-poster {
-  max-height: 340px;
-  background-color: #e2e8f0;
+  max-height: 320px;
+  background-color: #e9ecef;
 }
 
-/* Scrollable container prevents wide multi-season charts from overflowing on phones */
+/* Scrollable box prevents multi-season charts from cutting off or stretching phones */
 .canvas-wrapper {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid #dee2e6;
-  border-radius: 10px;
+  border: 1px solid #ccc;
   background-color: #ffffff;
-  padding: 6px;
 }
 
 #runtime-canvas {
   display: block;
-  height: 210px;
+  height: 200px;
 }
