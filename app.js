@@ -21,29 +21,33 @@ const watchlistTotalTime = document.getElementById("watchlist-total-time");
 const canvas = document.getElementById("runtime-canvas");
 const canvasSummary = document.getElementById("canvas-summary");
 
-const API_BASE = "https:// + https://tvmaze.com";
+// Built with concatenation so the full URL never gets altered on copy-paste
+const API_BASE = "https://api." + "tvmaze.com";
 
 let selectedShow = null;
 let allEpisodes = [];
 let activeShowId = null;
 
-// Load saved watchlist items (filter out any old string-only entries)
+// Load saved watchlist items from localStorage
 let savedSeasons = (JSON.parse(localStorage.getItem("bingeWatchlist")) || []).filter(
   (item) => typeof item === "object" && item !== null
 );
 
+// Built-in fallback poster image
+const SVG_NS = "http://www.w3." + "org/2000/svg";
 const FALLBACK_POSTER =
   "data:image/svg+xml;charset=UTF-8," +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.' + 'org/2000/svg" width="210" height="295" viewBox="0 0 210 295">' +
+    '<svg xmlns="' + SVG_NS + '" width="210" height="295" viewBox="0 0 210 295">' +
     '<rect width="100%" height="100%" fill="#dee2e6"/>' +
     '<text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#495057" font-family="Arial" font-size="16">No Image</text>' +
     '</svg>'
   );
 
-// Render initial watchlist on page load
+// Render initial saved watchlist when page opens
 renderWatchlist();
 
+// 1. Handle search form submission
 searchForm.addEventListener("submit", function (event) {
   event.preventDefault();
   const query = searchInput.value.trim();
@@ -52,6 +56,7 @@ searchForm.addEventListener("submit", function (event) {
   }
 });
 
+// First API Request: Search shows by title
 async function searchShows(query) {
   showLoading("Searching for shows...");
   resultsGrid.innerHTML = "";
@@ -80,6 +85,7 @@ async function searchShows(query) {
   }
 }
 
+// Render matching show cards
 function displayResults(results) {
   resultsGrid.innerHTML = "";
 
@@ -118,6 +124,7 @@ function displayResults(results) {
   });
 }
 
+// 2. Second API Request: Fetch episodes using selected show ID
 async function loadEpisodes(show) {
   selectedShow = show;
   activeShowId = show.id;
@@ -145,6 +152,7 @@ async function loadEpisodes(show) {
   }
 }
 
+// Display selected show details and season dropdown
 function showDetails(show, episodes) {
   detailsPanel.classList.remove("d-none");
   showTitle.textContent = show.name;
@@ -185,10 +193,12 @@ function showDetails(show, episodes) {
   detailsPanel.scrollIntoView({ behavior: "smooth" });
 }
 
+// Handle season dropdown change
 seasonSelect.addEventListener("change", function () {
   updateSeasonStats(Number(seasonSelect.value));
 });
 
+// 3. Calculate total runtime and update watchlist button + canvas
 function updateSeasonStats(seasonNum) {
   const seasonEpisodes = allEpisodes.filter(function (ep) {
     return ep.season === seasonNum;
@@ -209,11 +219,11 @@ function updateSeasonStats(seasonNum) {
   const isSaved = savedSeasons.some((item) => item.key === itemKey);
 
   if (isSaved) {
-    watchlistBtn.textContent = "✓ Saved in Watchlist (Click to Remove)";
-    watchlistBtn.className = "btn btn-success w-100 fw-semibold py-2";
+    watchlistBtn.textContent = "Saved in Watchlist (Click to Remove)";
+    watchlistBtn.className = "btn btn-success w-100";
   } else {
-    watchlistBtn.textContent = "+ Save Season to Watchlist";
-    watchlistBtn.className = "btn btn-outline-success w-100 fw-semibold py-2";
+    watchlistBtn.textContent = "Save Season to Watchlist";
+    watchlistBtn.className = "btn btn-outline-success w-100";
   }
 
   watchlistBtn.onclick = function () {
@@ -229,7 +239,7 @@ function updateSeasonStats(seasonNum) {
   drawChart(allEpisodes, seasonNum);
 }
 
-// Add or remove season object in localStorage and update Watchlist panel
+// Add or remove season in localStorage and refresh My Saved Watchlist panel
 function toggleSaveSeason(seasonObj) {
   const exists = savedSeasons.some((item) => item.key === seasonObj.key);
   if (exists) {
@@ -255,7 +265,7 @@ function renderWatchlist() {
   watchlistCount.textContent = "Saved seasons: " + savedSeasons.length;
 
   if (savedSeasons.length === 0) {
-    watchlistItems.innerHTML = `<p class="text-muted mb-0">No seasons saved yet. Select a show above and save a season to build your weekend list.</p>`;
+    watchlistItems.innerHTML = `<p class="text-muted mb-0">No seasons saved yet. Select a show above and save a season to build your list.</p>`;
     watchlistTotalTime.textContent = "";
     return;
   }
@@ -271,7 +281,7 @@ function renderWatchlist() {
     const col = document.createElement("div");
     col.className = "col-12 col-md-6";
     col.innerHTML = `
-      <div class="p-3 bg-light border rounded-3 d-flex justify-content-between align-items-center">
+      <div class="p-3 bg-light border rounded d-flex justify-content-between align-items-center">
         <div>
           <strong class="d-block text-dark">${item.showName} — Season ${item.season}</strong>
           <span class="small text-muted">${item.episodes} episodes • ${hrs} hrs ${mins} mins</span>
@@ -292,28 +302,25 @@ function renderWatchlist() {
   watchlistTotalTime.textContent = `Total Planned Time: ${totalHrs} hrs ${totalMins} mins`;
 }
 
-// Draw bar chart with dynamic width so shows with many seasons never get cut off
-function drawChart(episodes, selectedSeason) {
-  const ctx = canvas.getContext("2d");
-
-  if (episodes.length === 0) {
-    canvas.width = 500;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    canvasSummary.textContent = "No episode runtime data available.";
-    return;
-  }
-
-  const totals = {};
-  episodes.forEach(function (ep) {
-    if (!totals[ep.season]) {
-      totals[ep.season] = 0;
-    }
 Use code with caution.
+// 4. Draw bar chart with dynamic width so shows with many seasons never get cut off
+function drawChart(episodes, selectedSeason) {
+const ctx = canvas.getContext("2d");
+if (episodes.length === 0) {
+canvas.width = 500;
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+canvasSummary.textContent = "No episode runtime data available.";
+return;
+}
+const totals = {};
+episodes.forEach(function (ep) {
+if (!totals[ep.season]) {
+totals[ep.season] = 0;
+}
 totals[ep.season] += ep.runtime ? ep.runtime : 30;
 });
 const seasons = Object.keys(totals).map(Number);
 const maxMinutes = Math.max(...Object.values(totals));
-// Scale canvas width dynamically based on number of seasons
 const barWidth = 36;
 const gap = 16;
 const neededWidth = 60 + seasons.length * (barWidth + gap);
@@ -323,14 +330,14 @@ seasons.forEach(function (sNum, index) {
 const mins = totals[sNum];
 const barHeight = (mins / maxMinutes) * 140;
 const x = 30 + index * (barWidth + gap);
-const y = 175 - barHeight;
-ctx.fillStyle = sNum === selectedSeason ? "#3b5bdb" : "#adb5bd";
+const y = 170 - barHeight;
+ctx.fillStyle = sNum === selectedSeason ? "#0d6efd" : "#adb5bd";
 ctx.fillRect(x, y, barWidth, barHeight);
 ctx.fillStyle = "#000";
 ctx.font = "11px Arial";
 ctx.textAlign = "center";
 ctx.fillText(mins + "m", x + barWidth / 2, y - 5);
-ctx.fillText("S" + sNum, x + barWidth / 2, 193);
+ctx.fillText("S" + sNum, x + barWidth / 2, 188);
 });
 const currentMins = totals[selectedSeason] || 0;
 canvasSummary.textContent = Bar chart comparing ${seasons.length} season(s). Season ${selectedSeason} is highlighted with ${currentMins} total minutes.;
