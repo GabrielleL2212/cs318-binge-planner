@@ -21,7 +21,7 @@ const watchlistTotalTime = document.getElementById("watchlist-total-time");
 const canvas = document.getElementById("runtime-canvas");
 const canvasSummary = document.getElementById("canvas-summary");
 
-const API_BASE = "https://api." + "tvmaze.com";
+const API_BASE = "https:// + https://tvmaze.com";
 
 let selectedShow = null;
 let allEpisodes = [];
