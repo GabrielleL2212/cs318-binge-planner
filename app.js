@@ -21,19 +21,24 @@ const watchlistTotalTime = document.getElementById("watchlist-total-time");
 const canvas = document.getElementById("runtime-canvas");
 const canvasSummary = document.getElementById("canvas-summary");
 
-// Built with concatenation so the full URL never gets altered on copy-paste
 const API_BASE = "https://api." + "tvmaze.com";
 
 let selectedShow = null;
 let allEpisodes = [];
 let activeShowId = null;
 
-// Load saved watchlist items from localStorage
-let savedSeasons = (JSON.parse(localStorage.getItem("bingeWatchlist")) || []).filter(
-  (item) => typeof item === "object" && item !== null
-);
+let savedSeasons = [];
+try {
+  const raw = JSON.parse(localStorage.getItem("bingeWatchlist"));
+  if (Array.isArray(raw)) {
+    savedSeasons = raw.filter(function (item) {
+      return typeof item === "object" && item !== null && item.key;
+    });
+  }
+} catch (e) {
+  savedSeasons = [];
+}
 
-// Built-in fallback poster image
 const SVG_NS = "http://www.w3." + "org/2000/svg";
 const FALLBACK_POSTER =
   "data:image/svg+xml;charset=UTF-8," +
@@ -44,10 +49,8 @@ const FALLBACK_POSTER =
     '</svg>'
   );
 
-// Render initial saved watchlist when page opens
 renderWatchlist();
 
-// 1. Handle search form submission
 searchForm.addEventListener("submit", function (event) {
   event.preventDefault();
   const query = searchInput.value.trim();
@@ -56,7 +59,6 @@ searchForm.addEventListener("submit", function (event) {
   }
 });
 
-// First API Request: Search shows by title
 async function searchShows(query) {
   showLoading("Searching for shows...");
   resultsGrid.innerHTML = "";
@@ -85,7 +87,6 @@ async function searchShows(query) {
   }
 }
 
-// Render matching show cards
 function displayResults(results) {
   resultsGrid.innerHTML = "";
 
@@ -124,7 +125,6 @@ function displayResults(results) {
   });
 }
 
-// 2. Second API Request: Fetch episodes using selected show ID
 async function loadEpisodes(show) {
   selectedShow = show;
   activeShowId = show.id;
@@ -152,7 +152,6 @@ async function loadEpisodes(show) {
   }
 }
 
-// Display selected show details and season dropdown
 function showDetails(show, episodes) {
   detailsPanel.classList.remove("d-none");
   showTitle.textContent = show.name;
@@ -193,12 +192,10 @@ function showDetails(show, episodes) {
   detailsPanel.scrollIntoView({ behavior: "smooth" });
 }
 
-// Handle season dropdown change
 seasonSelect.addEventListener("change", function () {
   updateSeasonStats(Number(seasonSelect.value));
 });
 
-// 3. Calculate total runtime and update watchlist button + canvas
 function updateSeasonStats(seasonNum) {
   const seasonEpisodes = allEpisodes.filter(function (ep) {
     return ep.season === seasonNum;
@@ -216,7 +213,9 @@ function updateSeasonStats(seasonNum) {
   watchTime.textContent = `${hours} hrs ${mins} mins`;
 
   const itemKey = `${selectedShow.id}-S${seasonNum}`;
-  const isSaved = savedSeasons.some((item) => item.key === itemKey);
+  const isSaved = savedSeasons.some(function (item) {
+    return item.key === itemKey;
+  });
 
   if (isSaved) {
     watchlistBtn.textContent = "Saved in Watchlist (Click to Remove)";
@@ -239,11 +238,14 @@ function updateSeasonStats(seasonNum) {
   drawChart(allEpisodes, seasonNum);
 }
 
-// Add or remove season in localStorage and refresh My Saved Watchlist panel
 function toggleSaveSeason(seasonObj) {
-  const exists = savedSeasons.some((item) => item.key === seasonObj.key);
+  const exists = savedSeasons.some(function (item) {
+    return item.key === seasonObj.key;
+  });
   if (exists) {
-    savedSeasons = savedSeasons.filter((item) => item.key !== seasonObj.key);
+    savedSeasons = savedSeasons.filter(function (item) {
+      return item.key !== seasonObj.key;
+    });
   } else {
     savedSeasons.push(seasonObj);
   }
@@ -253,7 +255,9 @@ function toggleSaveSeason(seasonObj) {
 }
 
 function removeFromWatchlist(key) {
-  savedSeasons = savedSeasons.filter((item) => item.key !== key);
+  savedSeasons = savedSeasons.filter(function (item) {
+    return item.key !== key;
+  });
   localStorage.setItem("bingeWatchlist", JSON.stringify(savedSeasons));
   renderWatchlist();
   if (selectedShow && seasonSelect.value) {
@@ -262,7 +266,11 @@ function removeFromWatchlist(key) {
 }
 
 function renderWatchlist() {
-  watchlistCount.textContent = "Saved seasons: " + savedSeasons.length;
+  if (watchlistCount) {
+    watchlistCount.textContent = "Saved seasons: " + savedSeasons.length;
+  }
+
+  if (!watchlistItems || !watchlistTotalTime) return;
 
   if (savedSeasons.length === 0) {
     watchlistItems.innerHTML = `<p class="text-muted mb-0">No seasons saved yet. Select a show above and save a season to build your list.</p>`;
@@ -302,19 +310,20 @@ function renderWatchlist() {
   watchlistTotalTime.textContent = `Total Planned Time: ${totalHrs} hrs ${totalMins} mins`;
 }
 
-Use code with caution.
-// 4. Draw bar chart with dynamic width so shows with many seasons never get cut off
 function drawChart(episodes, selectedSeason) {
-const ctx = canvas.getContext("2d");
-if (episodes.length === 0) {
-canvas.width = 500;
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-canvasSummary.textContent = "No episode runtime data available.";
-return;
-}
-const totals = {};
-episodes.forEach(function (ep) {
-if (!totals[ep.season]) {
+  const ctx = canvas.getContext("2d");
+
+  if (episodes.length === 0) {
+    canvas.width = 500;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    canvasSummary.textContent = "No episode runtime data available.";
+    return;
+  }
+
+  const totals = {};
+  episodes.forEach(function (ep) {
+    if (!totals[ep.season]) {
+Use code with caution.
 totals[ep.season] = 0;
 }
 totals[ep.season] += ep.runtime ? ep.runtime : 30;
