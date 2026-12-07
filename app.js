@@ -151,7 +151,6 @@ async function loadEpisodes(show) {
     });
   }
 }
-
 function showDetails(show, episodes) {
   detailsPanel.classList.remove("d-none");
   showTitle.textContent = show.name;
@@ -323,41 +322,55 @@ function drawChart(episodes, selectedSeason) {
   const totals = {};
   episodes.forEach(function (ep) {
     if (!totals[ep.season]) {
-Use code with caution.
-totals[ep.season] = 0;
+      totals[ep.season] = 0;
+    }
+    totals[ep.season] += ep.runtime ? ep.runtime : 30;
+  });
+
+  const seasons = Object.keys(totals).map(Number);
+  const maxMinutes = Math.max(...Object.values(totals));
+
+  const barWidth = 36;
+  const gap = 16;
+  const neededWidth = 60 + seasons.length * (barWidth + gap);
+  canvas.width = Math.max(500, neededWidth);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  seasons.forEach(function (sNum, index) {
+    const mins = totals[sNum];
+    const barHeight = (mins / maxMinutes) * 140;
+    const x = 30 + index * (barWidth + gap);
+    const y = 170 - barHeight;
+
+    ctx.fillStyle = sNum === selectedSeason ? "#0d6efd" : "#adb5bd";
+    ctx.fillRect(x, y, barWidth, barHeight);
+
+    ctx.fillStyle = "#000";
+    ctx.font = "11px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(mins + "m", x + barWidth / 2, y - 5);
+    ctx.fillText("S" + sNum, x + barWidth / 2, 188);
+  });
+
+  const currentMins = totals[selectedSeason] || 0;
+  canvasSummary.textContent = `Bar chart comparing ${seasons.length} season(s). Season ${selectedSeason} is highlighted with ${currentMins} total minutes.`;
 }
-totals[ep.season] += ep.runtime ? ep.runtime : 30;
-});
-const seasons = Object.keys(totals).map(Number);
-const maxMinutes = Math.max(...Object.values(totals));
-const barWidth = 36;
-const gap = 16;
-const neededWidth = 60 + seasons.length * (barWidth + gap);
-canvas.width = Math.max(500, neededWidth);
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-seasons.forEach(function (sNum, index) {
-const mins = totals[sNum];
-const barHeight = (mins / maxMinutes) * 140;
-const x = 30 + index * (barWidth + gap);
-const y = 170 - barHeight;
-ctx.fillStyle = sNum === selectedSeason ? "#0d6efd" : "#adb5bd";
-ctx.fillRect(x, y, barWidth, barHeight);
-ctx.fillStyle = "#000";
-ctx.font = "11px Arial";
-ctx.textAlign = "center";
-ctx.fillText(mins + "m", x + barWidth / 2, y - 5);
-ctx.fillText("S" + sNum, x + barWidth / 2, 188);
-});
-const currentMins = totals[selectedSeason] || 0;
-canvasSummary.textContent = Bar chart comparing ${seasons.length} season(s). Season ${selectedSeason} is highlighted with ${currentMins} total minutes.;
-}
+
 function showLoading(text) {
-statusBox.innerHTML = <div class="alert alert-info">${text}</div>;
+  statusBox.innerHTML = `<div class="alert alert-info">${text}</div>`;
 }
+
 function showError(text, retryFn) {
-statusBox.innerHTML = <div class="alert alert-danger d-flex justify-content-between align-items-center"> <span>${text}</span> <button id="retry-btn" class="btn btn-sm btn-danger">Retry</button> </div>;
-document.getElementById("retry-btn").addEventListener("click", retryFn);
+  statusBox.innerHTML = `
+    <div class="alert alert-danger d-flex justify-content-between align-items-center">
+      <span>${text}</span>
+      <button id="retry-btn" class="btn btn-sm btn-danger">Retry</button>
+    </div>
+  `;
+  document.getElementById("retry-btn").addEventListener("click", retryFn);
 }
+
 function clearStatus() {
-statusBox.innerHTML = "";
+  statusBox.innerHTML = "";
 }
